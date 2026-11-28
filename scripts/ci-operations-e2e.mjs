@@ -50,6 +50,7 @@ async function fixture(action, orderId) {
       [
         "run",
         "--rm",
+        "--pull=never",
         "--label",
         `daymark.ci.run=${prefix}`,
         "--network",
@@ -62,7 +63,6 @@ async function fixture(action, orderId) {
         `DAYMARK_TEST_ACTION=${action}`,
         "-e",
         `DAYMARK_TEST_ORDER_ID=${orderId}`,
-        "-e",
         `daymark-backend:${process.env.GITHUB_SHA}`,
         "node",
         "../../../../node_modules/@medusajs/cli/cli.js",
@@ -73,9 +73,14 @@ async function fixture(action, orderId) {
     )
   } catch (error) {
     const output = String(error.stdout || "") + String(error.stderr || "")
-    const code = ["EACCES", "ENOENT", "ECONNREFUSED", "ENOTFOUND", "AssertionError"].find(
-      (candidate) => output.includes(candidate),
-    )
+    const code = [
+      "EACCES",
+      "ENOENT",
+      "ECONNREFUSED",
+      "ENOTFOUND",
+      "MODULE_NOT_FOUND",
+      "AssertionError",
+    ].find((candidate) => output.includes(candidate))
     const exit = Number.isInteger(error.code) ? error.code : "unknown"
     throw new Error(`Fixture ${action} failed (exit ${exit}${code ? `, ${code}` : ""})`)
   }
@@ -211,7 +216,7 @@ try {
     phase,
     type: error?.name || "Error",
     fixture:
-      /^Fixture (expire|process|replay|inspect) failed \(exit (?:[0-9]+|unknown)(?:, (?:EACCES|ENOENT|ECONNREFUSED|ENOTFOUND|AssertionError))?\)$/.test(
+      /^Fixture (expire|process|replay|inspect) failed \(exit (?:[0-9]+|unknown)(?:, (?:EACCES|ENOENT|ECONNREFUSED|ENOTFOUND|MODULE_NOT_FOUND|AssertionError))?\)$/.test(
         error?.message || "",
       )
         ? error.message
