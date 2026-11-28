@@ -44,32 +44,41 @@ async function success(path, data, token) {
   return result.body
 }
 async function fixture(action, orderId) {
-  await execute(
-    "docker",
-    [
-      "run",
-      "--rm",
-      "--label",
-      `daymark.ci.run=${prefix}`,
-      "--network",
-      `container:${prefix}-postgres`,
-      "--env-file",
-      directory + "/runtime",
-      "-v",
-      directory + ":/ci-private",
-      "-e",
-      `DAYMARK_TEST_ACTION=${action}`,
-      "-e",
-      `DAYMARK_TEST_ORDER_ID=${orderId}`,
-      "-e",
-      `daymark-backend:${process.env.GITHUB_SHA}`,
-      "node",
-      "../../../../node_modules/@medusajs/cli/cli.js",
-      "exec",
-      "./src/scripts/operations-test-fixture.js",
-    ],
-    { maxBuffer: 8 * 1024 * 1024 },
-  )
+  try {
+    await execute(
+      "docker",
+      [
+        "run",
+        "--rm",
+        "--label",
+        `daymark.ci.run=${prefix}`,
+        "--network",
+        `container:${prefix}-postgres`,
+        "--env-file",
+        directory + "/runtime",
+        "-v",
+        directory + ":/ci-private",
+        "-e",
+        `DAYMARK_TEST_ACTION=${action}`,
+        "-e",
+        `DAYMARK_TEST_ORDER_ID=${orderId}`,
+        "-e",
+        `daymark-backend:${process.env.GITHUB_SHA}`,
+        "node",
+        "../../../../node_modules/@medusajs/cli/cli.js",
+        "exec",
+        "./src/scripts/operations-test-fixture.js",
+      ],
+      { maxBuffer: 8 * 1024 * 1024 },
+    )
+  } catch (error) {
+    const output = String(error.stdout || "") + String(error.stderr || "")
+    const code = ["EACCES", "ENOENT", "ECONNREFUSED", "ENOTFOUND", "AssertionError"].find(
+      (candidate) => output.includes(candidate),
+    )
+    const exit = Number.isInteger(error.code) ? error.code : "unknown"
+    throw new Error(`Fixture ${action} failed (exit ${exit}${code ? `, ${code}` : ""})`)
+  }
   return action === "inspect" ? JSON.parse(readFileSync(directory + "/notification.json")) : []
 }
 async function inbox(orderId) {
@@ -151,9 +160,12 @@ try {
   const first = await checkout()
   phase = "notification_first_receipt"
   await until(async () => (await inbox(first)).length === 1, "SMTP receipt missing")
+  phase = "notification_first_replay"
   await fixture("replay", first)
   await sleep(12000)
+  phase = "notification_first_dedupe"
   assert.equal((await inbox(first)).length, 1)
+  phase = "notification_first_outbox_readback"
   const firstRecords = await fixture("inspect", first)
   assert.equal(firstRecords.filter((record) => record.type === "order_placed").length, 1)
   assert.equal(firstRecords[0].state, "sent")
@@ -198,9 +210,15 @@ try {
   failure = {
     phase,
     type: error?.name || "Error",
-    strictLocator: Boolean(error?.message?.includes("strict mode violation")),
+    fixture:
+      /^Fixture (expire|process|replay|inspect) failed \(exit (?:[0-9]+|unknown)(?:, (?:EACCES|ENOENT|ECONNREFUSED|ENOTFOUND|AssertionError))?\)$/.test(
+        error?.message || "",
+      )
+        ? error.message
+        : undefined,
   }
   console.error(`Failure phase: ${phase}`)
+  if (failure.fixture) console.error(failure.fixture)
   console.error(
     "FAIL operations E2E; raw errors withheld to protect credentials and auth responses",
   )
