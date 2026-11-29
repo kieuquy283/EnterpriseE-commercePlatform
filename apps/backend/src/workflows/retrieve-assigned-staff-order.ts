@@ -10,7 +10,7 @@ const retrieveAssignedOrderStep = createStep(
     let order
     try {
       order = await orderModule.retrieveOrder(input.order_id, {
-        relations: ["items"],
+        relations: ["items", "fulfillments", "fulfillments.labels"],
       })
     } catch {
       throw new MedusaError(

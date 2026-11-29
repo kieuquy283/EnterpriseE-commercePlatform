@@ -2,7 +2,7 @@
 document_id: TECH-BE-05-STATUS-01
 title: BE-05 fulfillment, tracking và COD status contract
 version: 1.0.0
-status: Proposed — chờ xác nhận nghiệp vụ và kiểm chứng runtime
+status: Partial — code tracking/report sẵn sàng, fulfillment/COD walkthrough chưa được nghiệm thu
 owner: Backend
 last_updated: 2026-11-22
 related_documents:

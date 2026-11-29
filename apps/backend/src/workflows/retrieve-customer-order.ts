@@ -6,7 +6,9 @@ const retrieveCustomerOrderStep = createStep(
   async (input: { order_id: string; customer_id?: string }, { container }) => {
     let order
     try {
-      order = await container.resolve(Modules.ORDER).retrieveOrder(input.order_id)
+      order = await container.resolve(Modules.ORDER).retrieveOrder(input.order_id, {
+        relations: ["items", "fulfillments", "fulfillments.labels"],
+      })
     } catch {
       throw new MedusaError(
         MedusaError.Types.NOT_FOUND,
