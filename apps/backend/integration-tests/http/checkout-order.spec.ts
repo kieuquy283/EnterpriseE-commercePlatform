@@ -361,7 +361,7 @@ medusaIntegrationTestRunner({
         }
       }>(
         `/store/orders/${orderId}?fields=total,currency_code,items,payment_status,fulfillment_status,fulfillments`,
-        { headers },
+        { headers: customerHeaders },
       )
       expect(orderResponse.order.id).toBe(orderId)
       expect(orderResponse.order.items).toHaveLength(1)

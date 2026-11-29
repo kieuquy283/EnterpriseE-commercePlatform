@@ -38,6 +38,11 @@ Medusa core đáp ứng duplicate cart completion và tranh chấp tồn bằng 
 
 Payload mismatch chưa được chấp nhận như một giao dịch có intent key trong core route. Đây là gap cần quyết định: nếu payload được coi là miền checkout/intent cần bắt buộc, thêm idempotency key/payload hash ở workflow hoặc route trước khi tuyên bố full PASS. Không ghi đè bảng/giao dịch lõi bằng SQL.
 
+Bản mở rộng 29/11 đã có guard `Idempotency-Key` + payload hash và migration
+`checkout_intent`; xem [báo cáo giải quyết 29/11](be-03-resolution-2026-11-29.md)
+và [evidence mới](evidence/be-03-2026-11-29/). Evidence mới không thay verdict cloud;
+fulfillment, socket timeout, Redis multi-task và cancel snapshot riêng vẫn còn mở.
+
 ## Căn chỉnh điều kiện Done
 
 - Không tạo hai Order/Payment effect cho cùng intent được cart: PASS.

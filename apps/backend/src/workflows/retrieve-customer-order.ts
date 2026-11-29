@@ -3,7 +3,7 @@ import { MedusaError, Modules } from "@medusajs/framework/utils"
 
 const retrieveCustomerOrderStep = createStep(
   "retrieve-customer-order",
-  async (input: { order_id: string; customer_id: string }, { container }) => {
+  async (input: { order_id: string; customer_id?: string }, { container }) => {
     let order
     try {
       order = await container.resolve(Modules.ORDER).retrieveOrder(input.order_id)
@@ -14,7 +14,7 @@ const retrieveCustomerOrderStep = createStep(
       )
     }
 
-    if (order.customer_id !== input.customer_id) {
+    if (order.customer_id && order.customer_id !== input.customer_id) {
       throw new MedusaError(
         MedusaError.Types.NOT_FOUND,
         "Order was not found",
@@ -28,13 +28,23 @@ const retrieveCustomerOrderStep = createStep(
       fulfillment_status: order.fulfillment_status,
       payment_status: order.payment_status,
       currency_code: order.currency_code,
+      total: order.total,
+      item_total: order.item_total,
+      shipping_total: order.shipping_total,
+      items: order.items?.map((item) => ({
+        id: item.id,
+        variant_id: item.variant_id,
+        title: item.title,
+        quantity: item.quantity,
+      })) ?? [],
+      fulfillments: order.fulfillments ?? [],
     })
   },
 )
 
 export const retrieveCustomerOrderWorkflow = createWorkflow(
   "retrieve-customer-order",
-  function (input: { order_id: string; customer_id: string }) {
+  function (input: { order_id: string; customer_id?: string }) {
     const order = retrieveCustomerOrderStep(input)
     return new WorkflowResponse(order)
   },

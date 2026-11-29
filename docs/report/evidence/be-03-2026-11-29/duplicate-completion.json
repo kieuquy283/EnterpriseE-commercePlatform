@@ -1,0 +1,40 @@
+{
+  "run_id": "a2a8dc58-1dda-436d-9786-db6605aadc0a",
+  "attempts": [
+    {
+      "attempt": 1,
+      "cart_id": "cart_01M8K1AKJGTAVGEG8227YE01FE",
+      "outcome": "accepted",
+      "order_id": "order_01M8K1AVMCZRTMXVTM9MK0MZFZ",
+      "payment_collection_id": "pay_col_01M8K1ATFGAYNVPHJP2M9Y1NXW"
+    },
+    {
+      "attempt": 2,
+      "cart_id": "cart_01M8K1AKJGTAVGEG8227YE01FE",
+      "outcome": "idempotent_replay",
+      "order_id": "order_01M8K1AVMCZRTMXVTM9MK0MZFZ",
+      "payment_collection_id": "pay_col_01M8K1ATFGAYNVPHJP2M9Y1NXW"
+    }
+  ],
+  "effects": {
+    "orders": [
+      {
+        "id": "order_01M8K1AVMCZRTMXVTM9MK0MZFZ"
+      }
+    ],
+    "payments": [
+      {
+        "id": "pay_col_01M8K1ATFGAYNVPHJP2M9Y1NXW",
+        "status": "authorized"
+      }
+    ],
+    "reservations": [
+      {
+        "id": "resitem_01M8K1AW0MXC3R395SD6DYSEC3",
+        "quantity": 1,
+        "line_item_id": "ordli_01M8K1AVMS8ZQDRR6NDQ41RV7S"
+      }
+    ]
+  },
+  "verdict": "PASS"
+}

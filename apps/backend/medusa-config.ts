@@ -71,6 +71,7 @@ module.exports = defineConfig({
     disable: process.env.ADMIN_DISABLED === "true",
   },
   modules: [
+    { resolve: "./src/modules/checkout-intent" },
     { resolve: "./src/modules/recommendation" },
     { resolve: "./src/modules/personalization" },
     { resolve: "./src/modules/notification-outbox" },

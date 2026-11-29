@@ -36,8 +36,11 @@ type AttemptResult = {
   payment_collection_id?: string
 }
 
-function storeHeaders(publishableKey: string) {
-  return { "x-publishable-api-key": publishableKey }
+function storeHeaders(publishableKey: string, idempotencyKey?: string) {
+  return {
+    "x-publishable-api-key": publishableKey,
+    ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
+  }
 }
 
 async function classifyApiError(error: unknown): Promise<{
@@ -59,6 +62,9 @@ async function classifyApiError(error: unknown): Promise<{
 }
 
 function classifyFailure(status?: number, type?: string, message?: string) {
+  if (status === 409 || type === "checkout_intent_payload_conflict") {
+    return "payload_mismatch"
+  }
   if (status === 409 || /inventory|stock|reservation|backorder/i.test(message ?? "")) {
     return "stock_conflict"
   }
@@ -214,7 +220,7 @@ medusaIntegrationTestRunner({
       runId = randomUUID()
       evidenceDir = resolve(
         process.cwd(),
-        "../../docs/report/evidence/be-03-2026-11-22",
+        "../../docs/report/evidence/be-03-2026-11-29",
       )
       await mkdir(evidenceDir, { recursive: true })
 
@@ -326,10 +332,13 @@ medusaIntegrationTestRunner({
         headers,
         `be03-retry-${runId}@example.test`,
       )
+      const idempotencyHeaders = {
+        headers: storeHeaders(publishableKey, `checkout-${runId}-retry`),
+      }
       const first = await storeApi.post<{
         type: string
         order: { id: string }
-      }>(`/store/carts/${checkout.cartId}/complete`, { intent_payload: "A" }, headers)
+      }>(`/store/carts/${checkout.cartId}/complete`, { intent_payload: "A" }, idempotencyHeaders)
       expect(first.data.type).toBe("order")
       const orderId = first.data.order.id
 
@@ -337,12 +346,12 @@ medusaIntegrationTestRunner({
         storeApi.post(
           `/store/carts/${checkout.cartId}/complete`,
           { intent_payload: "A" },
-          headers,
+          idempotencyHeaders,
         ),
         storeApi.post(
           `/store/carts/${checkout.cartId}/complete`,
           { intent_payload: "B" },
-          headers,
+          idempotencyHeaders,
         ),
       ])
       const attempts: AttemptResult[] = [{
@@ -395,10 +404,10 @@ medusaIntegrationTestRunner({
           attempts,
           effects,
           verdict: attempts.some(
-            (attempt) => attempt.failure_class === "payload_mismatch_unenforced",
+            (attempt) => attempt.failure_class === "payload_mismatch",
           )
-            ? "FAIL_PAYLOAD_MISMATCH_UNENFORCED"
-            : "PASS",
+            ? "PASS_PAYLOAD_CONFLICT"
+            : "FAIL_PAYLOAD_MISMATCH_NOT_ENFORCED",
         }, null, 2),
         "utf8",
       )

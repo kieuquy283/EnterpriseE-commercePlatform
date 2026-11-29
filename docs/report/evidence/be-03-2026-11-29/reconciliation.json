@@ -1,0 +1,193 @@
+{
+  "run_id": "a2a8dc58-1dda-436d-9786-db6605aadc0a",
+  "fixture": {
+    "target_available_units": 5,
+    "attempted_orders": 20,
+    "baseline_stocked_quantity": 25,
+    "baseline_reserved_quantity": 0
+  },
+  "accepted_count": 5,
+  "rejected_count": 15,
+  "attempts": [
+    {
+      "attempt": 1,
+      "cart_id": "cart_01M8K1BPFD7VA7D6JRZZMXG8YR",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 2,
+      "cart_id": "cart_01M8K1BVS5FNY9WWMGEK7SYY8W",
+      "outcome": "accepted",
+      "order_id": "order_01M8K1EJZ2BXH5V541AXJ35AJ5",
+      "payment_collection_id": "pay_col_01M8K1C2D4CY3N1AV3VAQ11HJJ"
+    },
+    {
+      "attempt": 3,
+      "cart_id": "cart_01M8K1C32566DTZ4YMYRBPEQQW",
+      "outcome": "accepted",
+      "order_id": "order_01M8K1EK3AYS48X6S6XSXKTV9Y",
+      "payment_collection_id": "pay_col_01M8K1C6S1XQSP79BRZ7G8Y32E"
+    },
+    {
+      "attempt": 4,
+      "cart_id": "cart_01M8K1C794TMQHBJQG8J6J1PQW",
+      "outcome": "accepted",
+      "order_id": "order_01M8K1EK8ED6MZ70F8HBTHE4FS",
+      "payment_collection_id": "pay_col_01M8K1CBXF9K3AH4BV4SK4KWTP"
+    },
+    {
+      "attempt": 5,
+      "cart_id": "cart_01M8K1CCFRHXPZ2ZCWRCVEDDF7",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 6,
+      "cart_id": "cart_01M8K1CGXCN2H3DPESGEBVYQDC",
+      "outcome": "accepted",
+      "order_id": "order_01M8K1EK9ABY1VN2QZRTFV0MVK",
+      "payment_collection_id": "pay_col_01M8K1CMGJ8QYBJPTPTVA9JXVD"
+    },
+    {
+      "attempt": 7,
+      "cart_id": "cart_01M8K1CMWX75GS7NS2EC3REDJ9",
+      "outcome": "accepted",
+      "order_id": "order_01M8K1EK8PASADYPZJ4YASCQPM",
+      "payment_collection_id": "pay_col_01M8K1CS4Z1TYY8T65CDNGFB52"
+    },
+    {
+      "attempt": 8,
+      "cart_id": "cart_01M8K1CSHCD1ZD4755GYSYXHK6",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 9,
+      "cart_id": "cart_01M8K1CXXDKM66QENE449ZJT67",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 10,
+      "cart_id": "cart_01M8K1D8ST18510EEBETPEV5P9",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 11,
+      "cart_id": "cart_01M8K1DEJZ6D79K4PH11VMQNQ6",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 12,
+      "cart_id": "cart_01M8K1DKF87WK44Y6KAHMW1TV9",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 13,
+      "cart_id": "cart_01M8K1DRXSB1HG985X7W28M83Q",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 14,
+      "cart_id": "cart_01M8K1DWPGDQ354GE4C08XXZVG",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 15,
+      "cart_id": "cart_01M8K1DYJTR15CRJ6Y3VAMF0K8",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 16,
+      "cart_id": "cart_01M8K1E0V4VTN4YT3J95JGFJQF",
+      "outcome": "rejected",
+      "failure_class": "other",
+      "http_status": 500,
+      "error_type": "unknown_error",
+      "error_message": "An unknown error occurred."
+    },
+    {
+      "attempt": 17,
+      "cart_id": "cart_01M8K1E2Z1T4V36Y7QHXWQSMYJ",
+      "outcome": "rejected",
+      "failure_class": "other",
+      "http_status": 500,
+      "error_type": "unknown_error",
+      "error_message": "An unknown error occurred."
+    },
+    {
+      "attempt": 18,
+      "cart_id": "cart_01M8K1E4XDA3NKEZ0MQR2HC19C",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 19,
+      "cart_id": "cart_01M8K1E864GQRD5F4E7FRKXWDX",
+      "outcome": "rejected",
+      "failure_class": "stock_conflict",
+      "http_status": 400,
+      "error_type": "not_allowed",
+      "error_message": "Not enough stock available for item iitem_01M8K1AFDMKTT3Y2ZH1SY93WR0 at location sloc_01M8K1ADJV4QE38NYX7GC3EBBF"
+    },
+    {
+      "attempt": 20,
+      "cart_id": "cart_01M8K1EBSDZMS2SEYA0AA25TWG",
+      "outcome": "rejected",
+      "failure_class": "other",
+      "http_status": 500,
+      "error_type": "unknown_error",
+      "error_message": "An unknown error occurred."
+    }
+  ],
+  "reconciliation": {
+    "order_count": 5,
+    "payment_count": 5,
+    "reservation_count": 5,
+    "accepted_reservation_quantity": 5,
+    "reserved_quantity_before": 0,
+    "reserved_quantity_after": 5,
+    "available_quantity_after": 0
+  },
+  "verdict": "PASS"
+}
