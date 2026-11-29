@@ -155,7 +155,21 @@ medusaIntegrationTestRunner({
           { status: "canceled" },
           staffConfig,
         ),
-      ).rejects.toMatchObject({ response: { status: 404 } })
+      ).rejects.toMatchObject({ response: { status: 400 } })
+      const fulfillResponse = await api.post(
+        `/store/staff/orders/${assignedOrder.id}`,
+        { action: "fulfill" },
+        staffConfig,
+      )
+      expect(fulfillResponse.status).toBe(200)
+      expect(fulfillResponse.data.order.fulfillment_status).toBe("fulfilled")
+      await expect(
+        api.post(
+          `/store/staff/orders/${unassignedOrder.id}`,
+          { action: "fulfill" },
+          staffConfig,
+        ),
+      ).rejects.toMatchObject({ response: { status: 403 } })
       expect((await orderModule.retrieveOrder(assignedOrder.id)).status).toBe("pending")
       // A JWT issued before a trusted policy change must not retain full Admin access.
       await updateUsersWorkflow(container).run({

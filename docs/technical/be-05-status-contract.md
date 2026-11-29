@@ -4,7 +4,7 @@ title: BE-05 fulfillment, tracking và COD status contract
 version: 1.0.0
 status: Partial — code tracking/report sẵn sàng, fulfillment/COD walkthrough chưa được nghiệm thu
 owner: Backend
-last_updated: 2026-11-22
+last_updated: 2026-11-29
 related_documents:
   - ../spec/02-flows.md
   - ../spec/04-data-api.md

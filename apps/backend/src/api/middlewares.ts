@@ -15,6 +15,7 @@ import { requestObservability } from "../observability"
 import { CreateLegacyCart, AddLegacyCartItem } from "./store/cart/validators"
 import { LegacyCredentials } from "./store/auth/validators"
 import { validateCartItemWorkflow } from "../workflows/delete-legacy-cart-item"
+import { StaffOrderAction } from "./store/staff/orders/[id]/validators"
 
 function stablePayload(value: unknown): string {
   if (value === null || typeof value !== "object") {
@@ -54,6 +55,7 @@ async function enforceCheckoutIntent(
     .digest("hex")
   const service = req.scope.resolve(CHECKOUT_INTENT_MODULE) as {
     listCheckoutIntents: (filters: Record<string, unknown>) => Promise<Array<{
+      id: string
       intent_key: string
       cart_id: string
       payload_hash: string
@@ -61,6 +63,7 @@ async function enforceCheckoutIntent(
       state: "processing" | "committed" | "failed"
     }>>
     createCheckoutIntents: (data: Record<string, unknown>) => Promise<unknown>
+    updateCheckoutIntents: (data: Record<string, unknown>) => Promise<unknown>
   }
   const [existing] = await service.listCheckoutIntents({ intent_key: intentKey })
   if (existing) {
@@ -70,6 +73,18 @@ async function enforceCheckoutIntent(
         message: "The idempotency key is already associated with a different cart or payload",
       })
       return
+    }
+    if (existing.state === "committed" && existing.order_id) {
+      const order = await req.scope.resolve(Modules.ORDER).retrieveOrder(existing.order_id)
+      res.status(200).json({ type: "order", order })
+      return
+    }
+    if (existing.state === "failed") {
+      await service.updateCheckoutIntents({
+        id: existing.id,
+        state: "processing",
+        order_id: null,
+      })
     }
   } else {
     try {
@@ -93,6 +108,27 @@ async function enforceCheckoutIntent(
         return
       }
     }
+  }
+
+  const [tracked] = await service.listCheckoutIntents({ intent_key: intentKey })
+  if (tracked) {
+    const originalJson = res.json.bind(res)
+    res.json = ((body: unknown) => {
+      const record = body as { order?: { id?: string } }
+      if (res.statusCode < 400 && record.order?.id) {
+        void service.updateCheckoutIntents({
+          id: tracked.id,
+          state: "committed",
+          order_id: record.order.id,
+        })
+      } else if (res.statusCode >= 400) {
+        void service.updateCheckoutIntents({
+          id: tracked.id,
+          state: "failed",
+        })
+      }
+      return originalJson(body)
+    }) as typeof res.json
   }
   next()
 }
@@ -182,6 +218,11 @@ export default defineMiddlewares({
     {
       matcher: "/store/staff/*",
       middlewares: [authenticate("user", ["bearer", "session"])],
+    },
+    {
+      matcher: "/store/staff/orders/:id",
+      method: "POST",
+      middlewares: [validateAndTransformBody(StaffOrderAction)],
     },
   ],
 })

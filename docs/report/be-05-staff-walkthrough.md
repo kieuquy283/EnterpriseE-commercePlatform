@@ -2,7 +2,7 @@
 document_id: REPORT-BE-05-WALKTHROUGH-01
 title: BE-05 Staff walkthrough
 version: 1.0.0
-status: BLOCKED
+status: PARTIAL
 owner: Backend
 last_updated: 2026-11-22
 related_documents:
@@ -15,9 +15,10 @@ related_documents:
 
 ## Trạng thái
 
-**PARTIAL — backend có order ID và audit trail thực trong DB disposable; walkthrough end-to-end, fulfillment/tracking/COD và role-negative vẫn chưa hoàn tất.** Không dùng dữ liệu production/demo dùng chung và không tạo trạng thái vận chuyển/COD giả.
+**PARTIAL — backend có restricted Staff read/mutation, order ID và audit data trong DB disposable; walkthrough end-to-end, carrier evidence/COD reconciliation và browser vẫn chưa hoàn tất.** Không dùng dữ liệu production/demo dùng chung và không tạo trạng thái vận chuyển/COD giả.
 
 Source hiện đã bổ sung readback fulfillment/labels cho customer và Staff, cùng API Admin read-only/export báo cáo DAYMARK. Các route này cần replay cùng fixture và không thay thế walkthrough browser, actor hoặc bằng chứng giao/COD.
+Restricted Staff mutation đã được bổ sung cho assigned order: fulfill, ship, deliver và ghi chứng cứ COD; mọi thao tác kiểm tra assignment, role marker và state transition ở server.
 
 ## Nền và môi trường
 

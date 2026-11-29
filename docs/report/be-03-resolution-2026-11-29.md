@@ -133,7 +133,7 @@ Evidence BE-03:
 
 ## 5. Giới hạn còn mở
 
-1. Intent guard chưa có state committed/failed hoặc order ID cập nhật từ response core.
+1. Intent guard đã cập nhật replay committed và state failed theo response khi triển khai, nhưng chưa có lease atomics/transport lost-response runtime.
 2. Chưa có atomic lease/claim database cho concurrent replay cùng intent.
 3. Realtime socket timeout chưa chạy; hiện là replay sau commit mô phỏng.
 4. Redis/locking multi-task chưa chạy trên cloud.

@@ -32,6 +32,7 @@ const retrieveAssignedOrderStep = createStep(
       fulfillment_status: order.fulfillment_status,
       payment_status: order.payment_status,
       customer_id: order.customer_id,
+      metadata: order.metadata,
       items: order.items?.map((item) => ({
         id: item.id,
         title: item.title,
