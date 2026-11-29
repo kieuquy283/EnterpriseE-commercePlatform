@@ -86,5 +86,9 @@ export default defineMiddlewares({
       matcher: "/store/recommendations/for-you",
       middlewares: [authenticate("customer", ["bearer", "session"])],
     },
+    {
+      matcher: "/store/staff/*",
+      middlewares: [authenticate("user", ["bearer", "session"])],
+    },
   ],
 })

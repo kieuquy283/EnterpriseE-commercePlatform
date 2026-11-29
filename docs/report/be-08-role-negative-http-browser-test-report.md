@@ -1,7 +1,7 @@
 # BE-08 — Role-negative HTTP / Browser Test Report
 
-- **Ngày:** 2026-11-20
-- **Verdict:** **BLOCKED — no role authorization result claimed.**
+- **Ngày:** 2026-11-29
+- **Verdict:** **PASS-SLICE HTTP — Staff/Customer/Admin authorization API pass; browser Staff surface remains not produced.**
 - **Revision inspected:** `bd701245bcb97095ff75ac53a7681ab3920c457c` (`backend/w1`).
 - **Test runtime:** Node `v24.22.0`, npm `11.19.1`; repository expects Node `24.22.1`, npm `11.12.1`.
 - **Test database:** Disposable PostgreSQL `16-alpine` in Docker Desktop `29.9.2`, loopback-only port `55439`, no persistent volume. Container `daymark-be08-rbac-pg-20261120` was removed after testing.
