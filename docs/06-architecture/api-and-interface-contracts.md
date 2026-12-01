@@ -41,3 +41,16 @@ source_baseline: SRS-01, DOM-01, ARCH-LOG-01 Draft
 - **Kiểm thử hợp đồng:** mỗi IF có ca hợp lệ, input sai, thiếu quyền, kết quả rỗng, lặp, cạnh tranh và lỗi phụ thuộc liên quan trong AT-01..18. NFR latency/error theo lớp thao tác ở [QAS](../03-requirements/quality-attribute-scenarios.md), không tự gắn một con số cho mọi IF.
 
 Chưa chốt guest checkout, thời hạn intent, bộ trạng thái, phí/thuế, media rights và độ tươi search. Cổng giao diện A4 vẫn Draft; bản OpenAPI/đường dẫn thực tế chỉ lập khi chọn transport và kiểm với implementation.
+
+## Phụ lục hợp đồng sale đột biến — Draft 30/11/2026
+
+Sale không đổi quyền sở hữu dữ liệu: Pricing/Promotion quyết định ưu đãi, Inventory quyết định khả dụng, Order quyết định kết quả nhận; Storefront chỉ hiển thị qua SDK/API. Các điểm sau là điều kiện test của giao diện logic, **không phải endpoint mới đã triển khai**:
+
+| Giao diện hiện có | Điều kiện sale cần kiểm tra | Trạng thái quyết định |
+| --- | --- | --- |
+| IF-CAT-001/002, IF-PRICE-001 | Giá/ưu đãi theo vùng, biến thể và thời gian được công bố có version/độ tươi; cart thấy thay đổi phải có phản hồi có nghĩa trước khi khách nhận tổng mới. | OPEN-SALE-001/002, OPEN-PRICE-001; không dùng cache để xác nhận giá nhận đơn. |
+| IF-CHK-001/002 | Cùng intent/cùng nội dung gửi lặp hoặc timeout trả cùng kết quả hoặc pending tra cứu; nội dung khác bị từ chối. Khi quá tải, không báo accepted nếu Order chưa bền. | OPEN-RETRY-001: TTL/hash/mã lỗi wire-level chưa chốt; test khóa bất biến trước. |
+| IF-INV-001 | Nhiều checkout SKU cuối chỉ cam kết trong lượng khả dụng; từ chối hết hàng tách lỗi hệ thống, cart không giữ hàng ngầm. | OPEN-STOCK-001 và OPEN-SALE-003. |
+| IF-NOT-001, IF-MEDIA-001 | Backlog thông báo có lag/trạng thái lỗi; ảnh công khai có thể giảm cấp theo policy mà không làm mất đơn. | Lag/cache/rights còn cần quyết định; ảnh riêng tư không cache công khai. |
+
+Khi khóa transport contract ở P2, ghi correlation/intent ID, loại lỗi hệ thống so với từ chối nghiệp vụ, cách tra cứu kết quả chưa rõ, khóa cache (vùng, khách nếu có, tiền tệ, SKU/biến thể, chương trình ưu đãi), TTL và invalidation. Đổi định dạng hoặc nghĩa `accepted` là thay đổi contract phải review trước P3.

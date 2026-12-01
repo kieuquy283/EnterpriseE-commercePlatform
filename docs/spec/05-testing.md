@@ -99,3 +99,20 @@ Bắt đầu nền xác định (sản phẩm nổi bật/phổ biến hợp l�
 Nghiệm thu: 100% mục trả thỏa kênh/vùng/hiển thị/giá; không tự gợi ý hoặc trùng tại vị trí sản phẩm tương tự; không lộ metadata riêng/nguồn. Hai người trong nhóm độc lập đánh giá sáu gợi ý đầu theo tiêu chí viết rõ (loại/cách dùng/phom/phong cách); mục tiêu ít nhất 80% chấp nhận được VÀ không giảm so nền trên cùng mẫu; công bố bất đồng và phân xử. Giữ nền đơn giản nếu chiến lược phức tạp chưa chứng minh lợi ích đo được. Đánh giá nhỏ là cổng chất lượng demo, không chứng minh tăng doanh số.
 
 Nếu có nhãn tương tác giữ riêng, báo Recall@6/NDCG@6 và độ phủ cho nền lẫn thuật toán chọn; không bịa nhãn mua ngoại tuyến từ đơn sinh ra. Không tuyên bố tăng chuyển đổi trực tuyến thiếu thử nghiệm có kiểm soát. Báo p95 API, tỷ lệ dự phòng, cỡ artifact/thời gian tạo và chi phí tài nguyên tăng thêm. Gợi ý không LLM có phí token N/A. Cá nhân hóa còn phải đạt thử rút đồng ý và chặn hồ sơ cũ trước bật.
+
+## 8. Giao thức test-first cho sale đột biến (SALE-T01..T06)
+
+Quý là người thực hiện duy nhất. [Kế hoạch sale](../Quy_task/KE_HOACH_SALE_TRAFFIC_SPIKE.md) bắt buộc cập nhật đặc tả/fixture, viết test và khóa ngưỡng dự báo/NFR **trước** thay đổi hành vi hoặc capacity. Test đầu tiên dùng môi trường cô lập với hàng tổng hợp; không tạo đơn thử trên DB dùng chung.
+
+| Nhóm | Test cần có trước P3 | Oracle và trạng thái hiện tại |
+| --- | --- | --- |
+| SALE-T01 | Cửa sổ sale, eligibility vùng/SKU/khách, giới hạn ưu đãi, cart trước khi hết ưu đãi | Kiểm giá/tổng từ Medusa, cần quyết định OPEN-SALE-001/002; `NOT RUN`. |
+| SALE-T02 | SKU cuối, 20/5, cùng intent/payload khác, lost-response, nhiều API task | Đọc lại đơn/tồn/tiền; 0 oversell/duplicate; `NOT RUN` cho profile sale. |
+| SALE-T03 | Browser guest/member khi giá/tồn đổi và kết quả checkout chưa rõ | Không hiện thành công giả; `NOT RUN`. |
+| SALE-T04 | Baseline/ramp/spike/recovery, cache lạnh/nóng, SKU/keyword nóng, media/checkout tách | Lưu arrival/completed RPS, p50/p95/p99, 4xx/429/5xx, tài nguyên/chi phí; `NOT RUN`. |
+| SALE-T05 | Provider, recommendation, DB/Redis, image proxy và worker/API lỗi | Đơn nguồn còn đúng, backlog/retry/failure nhìn thấy; `NOT RUN`. |
+| SALE-T06 | Throttle, cảnh báo, lease, rollback, PII trong log | Không chặn nhầm checkout hợp lệ; cảnh báo thử đến Quý; `NOT RUN`. |
+
+Mỗi run phải gắn test SHA, fixture hash, image digest, cấu hình tài nguyên, vùng, cửa sổ, tool version, lệnh, số mẫu và output thô. Phân loại từ chối nghiệp vụ (hết hàng/hết ưu đãi) riêng khỏi 429/5xx/timeout. Test thiếu input quyết định được giữ `BLOCKED`, không skip rồi tính PASS. Bộ test khóa chỉ sửa bằng amendment có lý do và chạy đối chiếu bản cũ/bản mới khi còn hợp lệ.
+
+**Cập nhật 30/11/2026, v0.2:** [manifest ca/hash](../Quy_task/SALE_SPIKE_TEST_MANIFEST_v0.2.md) và [bằng chứng run](../Quy_task/SALE_SPIKE_PREFLIGHT_RUN_v0.2_2026-11-30.md) thay trạng thái `NOT RUN` ở bảng trên cho đúng phần đã chạy: T01 3/3 HTTP, T02 3/3 HTTP, T03 guest 1/1 browser PASS; T04 baseline GET/checkout và T06 search throttle FAIL. T05, các ca T01–T03 còn lại, peak/recovery và cảnh báo/rollback chưa chạy. Bảng trên giữ nguyên như kế hoạch test trước run; bản v0.2 ghi kết quả mà không sửa oracle cũ. 12 order đã commit ngoài vòng client hoàn tất là ca cần đối soát, không được tính là checkout success quan sát được.

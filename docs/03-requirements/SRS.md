@@ -96,3 +96,15 @@ Guest checkout (`OPEN-USR-001/002`), phân quyền Staff/Admin (`OPEN-USR-003/00
 | Ngày | Thay đổi |
 |---|---|
 | 2026-11-15 | Viết bản nháp SRS, giữ mã FR và tách ràng buộc vận hành/công nghệ. |
+
+## Phụ lục yêu cầu cho đợt sale đột biến — Draft 30/11/2026
+
+Đây là kịch bản kiểm chứng của `FR-CAT`, `FR-CART`, `FR-CHK`, `FR-PAY`, `FR-INV`, `FR-NOT` và `FR-OPS` hiện có, không thêm sale thành use case thứ mười. Các quy tắc sale chưa được duyệt nằm ở [OPEN-SALE-001..004](../01-business/business-rules.md#phụ-lục-sale-đột-biến--giả-định-thử-nghiệm-30112026).
+
+| Mã kịch bản | Actor / kích thích / phản ứng quan sát được | Liên kết test trước code |
+| --- | --- | --- |
+| SALE-FR-01 | Khách xem SKU đủ điều kiện trước, trong và sau cửa sổ sale: hiển thị giá/ưu đãi từ nguồn thương mại, cùng vùng/biến thể; cart/checkout xử lý giá đổi theo RULE-PRICE-001. | SALE-T01, T03; `FR-CAT-01..03`, `FR-CHK-03/04` |
+| SALE-FR-02 | Nhiều khách mua cùng SKU nóng, một số gửi lặp/mất phản hồi: không oversell, không tạo đơn/hiệu ứng tiền trùng, kết quả chưa rõ có đường tra cứu. | SALE-T02, T03; `FR-INV-01/02`, `FR-PAY-03`, `FR-CHK-04` |
+| SALE-FR-03 | Lưu lượng đọc/ghi và ảnh tăng vượt năng lực: hệ thống đo saturation, ưu tiên luồng nhận đơn và từ chối có nghĩa khi không thể xử lý an toàn; tính năng tùy chọn lỗi không làm báo đơn thành công giả. | SALE-T04..T06; `FR-INT-01/02`, `FR-OPS-04` |
+
+Không có đầu vào khách/giây, quota promotion, ngân sách hoặc thời gian giữ đỉnh được duyệt. Vì vậy kịch bản trên là `PROJECT-PROPOSED`; kết quả thử với fixture tổng hợp không tự chuyển thành chính sách sale production.

@@ -75,3 +75,27 @@ Không suy số máy từ RPS: P4 trang 9 liệt kê CPU, RAM, I/O, mạng, truy
 ## 6. Câu hỏi và review gate
 
 `OPEN-WL-001` (chủ nghiệp vụ): số khách/phiên và phân bố giờ; `OPEN-WL-002` (QA): mix catalog/search, dataset, payload; `OPEN-WL-003` (vận hành): SKU/batch, ảnh, đơn/ngày, retention; `OPEN-WL-004` (chủ sản phẩm): đỉnh khuyến mại và tỷ lệ payment; `OPEN-WL-005` (QA): môi trường, ramp, error denominator và cửa sổ endurance. Đây là mã mới ở tài liệu tải, chưa được quyết định; [sổ nguồn](../00-project/source-and-assumption-register.md) giữ nguồn Business/Users. Cổng W9 có đủ danh mục và phép thử dự kiến nhưng **chưa đạt chuẩn baseline được duyệt** do các tham số và số đo còn mở.
+
+## 7. Profile sale đột biến — đầu vào P0 ngày 30/11/2026
+
+Quý tự thực hiện kế hoạch [SALE-PLAN](../Quy_task/KE_HOACH_SALE_TRAFFIC_SPIKE.md). `BUSINESS-OBSERVED = none` cho traffic sale. Không có analytics được cấp, nên không suy số khách thật từ RPS thử hoặc số đơn lịch sử. Bảng này là manifest đầu vào **trước khi viết/diễn giải test**, không phải forecast đã xác nhận.
+
+| Trường cần ghi | Giá trị hiện tại | Cách thu/giới hạn |
+| --- | --- | --- |
+| Khách hoạt động, phiên/khách, thao tác/phiên, thời điểm mở/đóng và đường ramp/giữ/hạ đỉnh | `TBD (OPEN-SALE-004)` | Chỉ điền từ dữ liệu chiến dịch hoặc giả định có nhãn; tách người dùng, phiên, request. |
+| Mix home/catalog/search/PDP/cart/checkout, hit cache, tỷ lệ COD, SKU/keyword nóng | `TBD (OPEN-WL-002/004)` | Mỗi loại có arrival RPS, response bytes, tỷ lệ thành công/4xx; ảnh đo riêng. |
+| Catalog và checkout baseline thử | `TEST-TARGET` 30 RPS đọc × 10 phút; 3 intent hoàn tất/s × 5 phút | Target Draft cũ, không phải `MEASURED` hoặc mục tiêu sale. |
+| Spike khám phá | ×5/×10 target cũ = 150/300 RPS đọc, 15/30 intent/s **nếu thử từng lớp riêng** | Chỉ để tìm saturation; không đồng thời cộng tải và không mặc định là nhu cầu/khả năng đã đạt. |
+| Dataset và môi trường cô lập | Fixture tổng hợp, SKU đủ hàng + SKU cuối; số sản phẩm/ảnh, cấu hình máy phát tải và giới hạn chi phí `TBD` | Lưu hash/version fixture, vùng, build, task/DB/Redis, máy phát tải, cache lạnh/nóng. Không seed DB dùng chung. |
+
+Chạy đúng thứ tự: smoke → baseline đọc/ghi riêng → mix sale giả định → ramp/spike → recovery. Nếu không có traffic/mix thực và môi trường tương đương, chỉ được kết luận khả năng của **profile thử**. Sau run, ghi `MEASURED` vào báo cáo có run ID/SHA; không thay số đo bằng target hay sửa forecast đã khóa.
+
+### 7.1 Profile nghiên cứu và dự báo v0.1
+
+[Manifest test](../Quy_task/SALE_SPIKE_TEST_MANIFEST_v0.1.md) dùng mix GET catalog/PDP/search 60/25/15 **ASSUMPTION**, 30 GET/s × 10 phút làm baseline; ramp 30→150 GET/s trong 1 phút, giữ 150 trong 5 phút rồi hồi 30 trong 5 phút. Ở profile này không gộp cart/checkout/media vào 150 GET/s. Checkout nền 3 intent/s × 5 phút là test riêng và có tạo đơn trên DB cô lập. [Dự báo v0.1](../Quy_task/SALE_SPIKE_QUALITY_FORECAST_v0.1.md) chỉ cho dải in-flight minh họa từ mean giả định; p95/p99, lỗi, tài nguyên và chi phí vẫn chưa đo. Profile này không thay cho dự báo sale thật khi OPEN-SALE-004 còn mở.
+
+[Kịch bản nghiên cứu v0.2](../Quy_task/SALE_SPIKE_RESEARCH_SCENARIO_v0.2.md) cố định fixture 30 sản phẩm, mix GET, SKU nóng, trần request và điều kiện dừng sớm cho vòng P1/P2 kế tiếp. Các con số đó là `ASSUMPTION / TEST-TARGET`; `BUSINESS-OBSERVED` vẫn chưa có.
+
+### 7.2 MEASURED preflight v0.2 trên stack local cô lập
+
+[Run đủ cửa sổ và đối soát](../Quy_task/SALE_SPIKE_PREFLIGHT_RUN_v0.2_2026-11-30.md) ghi 30 GET/s × 600 s với 16.588 hoàn tất, 1.412 dropped, p95 API 7.514 ms; checkout 3 intent/s × 300 s với 388 vòng hoàn tất, 462 dropped, p95 complete 10.787 ms. Có 401 order bền sau run (gồm 1 smoke trước đó), 401 cart riêng và 401 tồn reserved; 12 order không được client k6 ghi nhận hoàn tất. Đây là bằng chứng **FAIL** của profile `TEST-TARGET` trên stack local, không là `BUSINESS-OBSERVED` hay dự báo sale thật. [NFR nghiên cứu v0.2](../Quy_task/SALE_SPIKE_QUALITY_FORECAST_v0.2.md) giữ ngưỡng đã viết trước; x5 không chạy vì baseline FAIL. Cache lạnh/nóng, media, worker và RDS/ALB thực còn chưa đo.

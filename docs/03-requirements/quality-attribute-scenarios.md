@@ -70,3 +70,13 @@ Giữ nguyên toàn bộ họ `NFR-PERF-01..04`, `NFR-REL-01..05`, `NFR-SEC-01..
 | NFR-OPS-01; NFR-OPS-02; NFR-OPS-03 | FR-OPS-01..04, AT-08/19/20; gate phát hành, rollback và dữ liệu còn nguyên |
 | NFR-DATA-01; NFR-DATA-02 | [Chủ dữ liệu logic](../05-data/data-ownership-and-consistency.md), QAS-SEC-002; PII retention còn mở |
 | NFR-COST-01; NFR-QUAL-01 | QAS-COST-001, [RTM](requirements-traceability.md) và kết quả kiểm thử tương lai |
+
+## Phụ lục NFR thử nghiệm sale v0.1 (Proposed, 30/11/2026)
+
+Quý là người thực hiện duy nhất. [Dự báo và quality gate trước P3](../Quy_task/SALE_SPIKE_QUALITY_FORECAST_v0.1.md) định nghĩa SALE-NFR-READ-BASE/PEAK/RECOVERY, SALE-NFR-CHECKOUT, SALE-NFR-INVARIANTS và SALE-NFR-OPERATIONS. Đây là **ngưỡng nghiên cứu dự kiến**, chưa khóa hoặc được nghiệm thu. 30 GET/s × 10 phút và đỉnh nghiên cứu 150 GET/s (ramp 1 phút, giữ 5 phút) không phải traffic sale quan sát. Checkout 3 intent/s × 5 phút vẫn là target Draft; x5/x10 là phép tìm giới hạn riêng, không là cam kết.
+
+Ngưỡng đọc đề xuất: baseline p95 API <600 ms, peak p95 <1200 ms, recovery về p95 <600 ms trong cửa sổ 5 phút ở 30 GET/s; unexpected failure <1%, checks >99%, dropped iterations =0. Giữ 0 oversell/duplicate/false success ở mọi mức tải. Ngưỡng backlog, recovery toàn hành trình, chi phí và tải sale thực chờ baseline cô lập cùng quyết định nghiệp vụ. Không chuyển P3 hoặc công bố sale-ready khi thiếu số `MEASURED` và bộ test đã khóa.
+
+## Phụ lục NFR thử nghiệm sale v0.2 (khóa phạm vi nghiên cứu local, 30/11/2026)
+
+[Dự báo và bảng NFR v0.2](../Quy_task/SALE_SPIKE_QUALITY_FORECAST_v0.2.md) khóa 30 GET/s × 10 phút p95 <600 ms, checkout 3 intent/s × 5 phút p95 complete <1.500 ms, dropped=0 và lỗi HTTP <1% trước P3. [Run cô lập v0.2](../Quy_task/SALE_SPIKE_PREFLIGHT_RUN_v0.2_2026-11-30.md) **FAIL** cả hai baseline: GET 16.588/18.000, 1.412 dropped, p95 7.514 ms; checkout 388 vòng hoàn tất, 462 dropped, p95 complete 10.787 ms. Search burst research 15/s không nhận 429; T06 FAIL. Đây là kết quả stack local, không thay QAS staging Draft hoặc chứng minh AWS. Ngưỡng sale thật, telemetry worker/DB đầy đủ, chi phí và bộ ca còn thiếu vẫn mở; không đánh dấu NFR đã đạt.

@@ -49,3 +49,18 @@ Thanh toán lỗi và việc nhận đơn phải được đặc tả cùng nhau
 | Ngày | Phiên bản | Thay đổi |
 |---|---|---|
 | 2026-11-15 | 0.1.0 | Đề xuất quy tắc độc lập công nghệ và đối chiếu mã BR cũ. |
+
+## Phụ lục sale đột biến — giả định thử nghiệm 30/11/2026
+
+Phụ lục này mở rộng phạm vi thử nghiệm của `RULE-PRICE-001`, `RULE-INV-001` và `RULE-ORD-001`; **không chốt chính sách sale mới**. Quý tự chuẩn bị tài liệu/test. Những đầu vào chưa có chứng cứ kinh doanh giữ trạng thái `ASSUMPTION` hoặc `OPEN`:
+
+| Mã | Quy tắc cần quyết định trước sale thật | Trạng thái hiện tại và phép thử |
+| --- | --- | --- |
+| OPEN-SALE-001 | Giờ mở/đóng theo `Asia/Ho_Chi_Minh`, SKU/biến thể/vùng/nhóm khách được hưởng sale và giá trước/sau sale | `OPEN`; test dùng thời điểm và hàng mẫu tổng hợp. Không suy từ fixture thành chính sách công bố. |
+| OPEN-SALE-002 | Quota lượt dùng/giá trị giảm, áp dụng theo chiến dịch hay theo khách; xử lý cart đã áp ưu đãi trước lúc hết giờ/quota | `OPEN`; test cả cart mới và cart đã áp mã. Hợp đồng giá lúc nhận đơn vẫn theo RULE-PRICE-001; không tự hứa giữ giá từ lúc thêm giỏ. |
+| OPEN-SALE-003 | Tồn phân bổ cho sale, đơn cạnh tranh SKU cuối, thời điểm giữ/trả tồn | `OPEN-STOCK-001` vẫn áp dụng; test phải chứng minh tổng cam kết không vượt khả dụng. Thêm giỏ không được hiểu là giữ hàng nếu chưa có quyết định. |
+| OPEN-SALE-004 | Mức khách/đơn dự kiến, ngân sách vận hành, quyền và điều kiện tạm dừng sale | `OPEN`; có thể thử tải giả định, không tuyên bố năng lực sale thật từ tải giả định. |
+
+Khi giá, ưu đãi hoặc tồn đổi trong checkout, khách cần thấy kết quả có nghĩa và đường tiếp tục; không xác nhận đơn/tiền bằng dữ liệu cache. Quyết định accepted/rejected/pending vẫn theo đặc tả hiện hành. Trước khi công bố sale, cập nhật các mục OPEN ở đây bằng quyết định có nguồn và ngày; không sửa kết quả test cũ thành bằng chứng mới.
+
+[Kịch bản nghiên cứu v0.2](../Quy_task/SALE_SPIKE_RESEARCH_SCENARIO_v0.2.md) cố định giá, quota, tồn và thời gian **chỉ cho test** để P1 có oracle chạy được. Nó không giải quyết các mục OPEN-SALE cho chiến dịch thật.
