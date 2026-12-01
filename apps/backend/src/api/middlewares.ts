@@ -8,12 +8,30 @@ import { requestObservability } from "../observability"
 import { CreateLegacyCart, AddLegacyCartItem } from "./store/cart/validators"
 import { LegacyCredentials } from "./store/auth/validators"
 import { validateCartItemWorkflow } from "../workflows/delete-legacy-cart-item"
+import { saleCatalogCache } from "./utils/sale-catalog-cache"
+import { saleCheckoutAdmission } from "./utils/sale-checkout-admission"
+import { saleSearchRateLimit } from "./utils/sale-search-rate-limit"
 
 export default defineMiddlewares({
   routes: [
     {
       matcher: "/*",
       middlewares: [requestObservability],
+    },
+    {
+      matcher: "/store/products",
+      method: "GET",
+      middlewares: [saleSearchRateLimit, saleCatalogCache],
+    },
+    {
+      matcher: "/store/carts",
+      method: "POST",
+      middlewares: [saleCheckoutAdmission],
+    },
+    {
+      matcher: "/store/carts/:id/complete",
+      method: "POST",
+      middlewares: [saleCheckoutAdmission],
     },
     {
       matcher: "/admin*",

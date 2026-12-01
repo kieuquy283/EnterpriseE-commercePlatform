@@ -31,6 +31,7 @@
     "test:security": "node --test scripts/ci-audit.test.mjs"
   },
   "devDependencies": {
+    "@medusajs/admin-bundler": "2.22.7",
     "@medusajs/dashboard": "2.22.7",
     "@medusajs/eslint-plugin": "2.22.7",
     "@medusajs/event-bus-redis": "2.22.7",
@@ -72,6 +73,18 @@
     "bullmq": {
       "uuid": "11.1.1"
     },
-    "i18next": "26.3.4"
+    "i18next": "26.3.4",
+    "cross-spawn": "7.1.0",
+    "@medusajs/admin-bundler": {
+      "glob": "14.0.6"
+    },
+    "@medusajs/cli": {
+      "glob": "14.0.6"
+    },
+    "@medusajs/framework": {
+      "glob": "14.0.6"
+    },
+    "react-router": "7.18.5",
+    "react-router-dom": "7.18.5"
   }
 }

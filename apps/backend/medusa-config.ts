@@ -48,11 +48,21 @@ const workerMode =
     ? process.env.WORKER_MODE
     : "shared"
 
+const testPoolMax = Number(process.env.DB_POOL_MAX ?? "5")
+
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     ...(process.env.NODE_ENV === "test"
-      ? { databaseDriverOptions: { connection: { ssl: false }, pool: { min: 0, max: 5 } } }
+      ? {
+          databaseDriverOptions: {
+            connection: { ssl: false },
+            pool: {
+              min: 0,
+              max: Number.isInteger(testPoolMax) && testPoolMax > 0 ? testPoolMax : 5,
+            },
+          },
+        }
       : {}),
     redisUrl,
     workerMode,

@@ -58,3 +58,9 @@ Schema chung gồm id, loại, version, producer, timestamp, domain reference, c
 | Tăng tải/worker backlog | Giới hạn retry/queue để tránh khuếch đại; ưu tiên luồng nhận đơn, từ chối an toàn; đo saturation/lag |
 
 Chưa có mục tiêu notification lag, số lần thử, TTL, danh sách trạng thái được thông báo, format webhook, nhà cung cấp, môi trường mạng, ngân sách và chính sách giao nhận. Chúng là đầu vào cho Technology Evaluation và kiểm thử P3/P4; kênh còn OPEN-USR-009, mốc trạng thái còn OPEN-USR-006/OPEN-FUL-001; cổng A6/A7 vẫn Draft. Không có sự kiện hay kênh nào ở đây được tuyên bố đã chạy thật.
+
+## Phụ lục sale đột biến — ranh giới giảm cấp thử nghiệm
+
+Khi lưu lượng tăng, tách luồng đồng bộ cần quyết định đơn/giá/tồn khỏi ảnh, gợi ý và thông báo. Kịch bản SALE-T04..T06 thử lần lượt nghẽn catalog, proxy ảnh, Redis/DB và provider; không biến timeout của nguồn giao dịch thành xác nhận giả. Không giả định scale API giúp khi pool kết nối/lock DB đã bão hòa. Worker retry cần giới hạn để backlog không khuếch đại tải checkout.
+
+**Thứ tự giảm cấp đề xuất để test, chưa là policy production:** tắt gợi ý tùy chọn → giới hạn truy vấn tìm kiếm tốn kém/import/report → từ chối an toàn request vượt khả năng → ngừng nhận checkout nếu nguồn quyết định đơn/tồn không sẵn sàng. Mọi chặn/throttle phải phân biệt request đọc với POST có tác dụng và phải quan sát được 429/5xx/timeout riêng. Quý sẽ ghi quyết định được chấp nhận trong ADR/decision log trước P3 nếu ranh giới kiến trúc thay đổi.

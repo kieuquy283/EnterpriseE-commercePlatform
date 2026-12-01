@@ -1,10 +1,10 @@
 import { retrieveCart } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
 import CheckoutSteps from "@modules/checkout/components/checkout-steps"
+import CheckoutRecovery from "@modules/checkout/components/checkout-recovery"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Thanh toán",
@@ -14,7 +14,7 @@ export default async function Checkout() {
   const cart = await retrieveCart()
 
   if (!cart) {
-    return notFound()
+    return <CheckoutRecovery />
   }
 
   const customer = await retrieveCustomer()

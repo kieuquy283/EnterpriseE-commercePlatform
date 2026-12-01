@@ -339,7 +339,7 @@ export async function setAddresses(_currentState: unknown, formData: FormData) {
 /**
  * Places an order for a cart. If no cart ID is provided, it will use the cart ID from the cookies.
  * @param cartId - optional - The ID of the cart to place an order for.
- * @returns The cart object if the order was successful, or null if not.
+ * @returns A pending or rejected result. Successful orders redirect to confirmation.
  */
 export async function placeOrder(cartId?: string) {
   const id = cartId || (await getCartId())
@@ -350,14 +350,36 @@ export async function placeOrder(cartId?: string) {
 
   const headers = await getAuthHeaders()
 
-  const cartRes = await sdk.store.cart
-    .complete(id, {}, headers)
-    .then(async (cartRes) => {
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag)
-      return cartRes
-    })
-    .catch(medusaError)
+  let cartRes: Awaited<ReturnType<typeof sdk.store.cart.complete>>
+  try {
+    // The cart ID and empty completion body are stable across a manual retry.
+    // Medusa returns the same order when a completed COD cart is submitted again.
+    cartRes = await sdk.store.cart.complete(id, {}, headers)
+  } catch (error) {
+    const response = (
+      error as {
+        response?: { status?: number; data?: { message?: string } }
+      }
+    ).response
+    const status = response?.status
+    if (status === 429) {
+      return {
+        status: "rejected" as const,
+        message: "Hệ thống đang bận xử lý đơn hàng. Vui lòng thử lại sau vài giây.",
+      }
+    }
+    if (status && status >= 400 && status < 500 && status !== 404 && status !== 409) {
+      return {
+        status: "rejected" as const,
+        message:
+          response?.data?.message || "Không thể hoàn tất đơn hàng. Vui lòng kiểm tra giỏ hàng.",
+      }
+    }
+    return { status: "pending" as const }
+  }
+
+  const cartCacheTag = await getCacheTag("carts")
+  revalidateTag(cartCacheTag)
 
   if (cartRes?.type === "order") {
     const countryCode = cartRes.order.shipping_address?.country_code?.toLowerCase()
@@ -369,9 +391,11 @@ export async function placeOrder(cartId?: string) {
     redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
   }
 
-  throw new Error(
-    cartRes?.error?.message || "Unable to place this order. Please review your cart and try again.",
-  )
+  if (cartRes?.error?.message) {
+    return { status: "rejected" as const, message: cartRes.error.message }
+  }
+
+  return { status: "pending" as const }
 }
 
 /**
