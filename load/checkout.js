@@ -11,19 +11,22 @@ if (!key || !regionId || !variantId) {
 }
 
 export const options = {
-  scenarios: __ENV.SMOKE === "1"
-    ? { checkout: { executor: "shared-iterations", vus: 1, iterations: 1 } }
-    : {
-        checkout: {
-          executor: "constant-arrival-rate",
-          rate: 3,
-          timeUnit: "1s",
-          duration: "5m",
-          preAllocatedVUs: 30,
-          maxVUs: 100,
+  scenarios:
+    __ENV.SMOKE === "1"
+      ? { checkout: { executor: "shared-iterations", vus: 1, iterations: 1 } }
+      : {
+          checkout: {
+            executor: "constant-arrival-rate",
+            rate: 3,
+            timeUnit: "1s",
+            duration: "5m",
+            preAllocatedVUs: 30,
+            maxVUs: 100,
+          },
         },
-      },
   thresholds: {
+    checks: ["rate==1"],
+    dropped_iterations: ["count==0"],
     http_req_failed: ["rate<0.01"],
     "http_req_duration{step:complete}": ["p(95)<1500"],
   },

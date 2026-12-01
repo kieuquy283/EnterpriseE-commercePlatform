@@ -5,7 +5,10 @@ import {
   createApiKeysWorkflow,
   cancelOrderWorkflow,
   createShippingProfilesWorkflow,
+  createCampaignsWorkflow,
+  createPromotionsWorkflow,
   linkSalesChannelsToApiKeyWorkflow,
+  updateInventoryLevelsWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import seedCommerce from "../../src/scripts/seed-commerce"
@@ -40,6 +43,7 @@ async function prepareCheckout(
   headers: ReturnType<typeof storeHeaders>,
   email: string,
   simulatedOutcome: boolean,
+  promoCode?: string,
 ) {
   const { data: regionResponse } = await api.get<{
     regions: Array<{ id: string; name: string }>
@@ -97,6 +101,10 @@ async function prepareCheckout(
     { option_id: shippingOption.id },
     { headers },
   )
+
+  if (promoCode) {
+    await api.post(`/store/carts/${cartId}`, { promo_codes: [promoCode] }, { headers })
+  }
 
   const { data: paymentResponse } = await api.post<{
     payment_collection: { id: string }
@@ -157,6 +165,92 @@ async function getInventorySnapshot(container: MedusaContainer) {
     stocked_quantity: level.stocked_quantity,
     reserved_quantity: level.reserved_quantity,
   }))
+}
+
+async function setTestStock(container: MedusaContainer, quantity: number) {
+  const levels = await getInventorySnapshot(container)
+  expect(levels).toHaveLength(1)
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: items } = await query.graph({
+    entity: "inventory_item",
+    fields: ["id"],
+    filters: { sku: "TEE-ESSENTIAL-BLK" },
+  })
+  await updateInventoryLevelsWorkflow(container).run({
+    input: {
+      updates: [
+        {
+          id: levels[0].id,
+          inventory_item_id: items[0].id,
+          location_id: levels[0].location_id,
+          stocked_quantity: quantity,
+        },
+      ],
+    },
+  })
+}
+
+async function countOrdersForCarts(container: MedusaContainer, cartIds: string[]) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const links = await Promise.all(
+    cartIds.map((cartId) =>
+      query.graph({
+        entity: "order_cart",
+        fields: ["id", "order_id"],
+        filters: { cart_id: cartId },
+      }),
+    ),
+  )
+  return links.flatMap((result) => result.data)
+}
+
+async function createSalePromotion(
+  container: MedusaContainer,
+  code: string,
+  startsAt: Date,
+  endsAt: Date,
+  budgetType: "spend" | "usage" = "spend",
+  budgetLimit = 200000,
+  promotionLimit = 10,
+) {
+  const {
+    result: [campaign],
+  } = await createCampaignsWorkflow(container).run({
+    input: {
+      campaignsData: [
+        {
+          name: `Sale integration ${code}`,
+          campaign_identifier: code,
+          starts_at: startsAt,
+          ends_at: endsAt,
+          budget: {
+            type: budgetType,
+            limit: budgetLimit,
+            ...(budgetType === "spend" ? { currency_code: "vnd" } : {}),
+          },
+        },
+      ],
+    },
+  })
+  await createPromotionsWorkflow(container).run({
+    input: {
+      promotionsData: [
+        {
+          code,
+          type: "standard",
+          status: "active",
+          limit: promotionLimit,
+          campaign_id: campaign.id,
+          application_method: {
+            type: "percentage",
+            target_type: "items",
+            allocation: "across",
+            value: 10,
+          },
+        },
+      ],
+    },
+  })
 }
 
 medusaIntegrationTestRunner({
@@ -376,6 +470,258 @@ medusaIntegrationTestRunner({
       })
       expect(orderLinks).toHaveLength(0)
       expect(await getInventorySnapshot(container)).toEqual(inventoryBefore)
+    })
+
+    it("SALE-T02: one stock unit allows at most one competing checkout", async () => {
+      const headers = storeHeaders(publishableKey)
+      const carts = await Promise.all(
+        Array.from({ length: 2 }, (_, index) =>
+          prepareCheckout(storeApi, headers, `sale-stock-one-${index}@example.test`, true),
+        ),
+      )
+      await setTestStock(getContainer(), 1)
+      await Promise.allSettled(
+        carts.map((cart) => storeApi.post(`/store/carts/${cart.cartId}/complete`, {}, { headers })),
+      )
+      const orders = await countOrdersForCarts(
+        getContainer(),
+        carts.map((cart) => cart.cartId),
+      )
+      const levels = await getInventorySnapshot(getContainer())
+      expect(orders.length).toBeLessThanOrEqual(1)
+      expect(new Set(orders.map((order) => order.order_id)).size).toBe(orders.length)
+      expect(Number(levels[0].reserved_quantity)).toBeLessThanOrEqual(1)
+    })
+
+    it("SALE-T02: twenty intents cannot reserve more than five units", async () => {
+      const headers = storeHeaders(publishableKey)
+      const carts = await Promise.all(
+        Array.from({ length: 20 }, (_, index) =>
+          prepareCheckout(storeApi, headers, `sale-stock-five-${index}@example.test`, true),
+        ),
+      )
+      await setTestStock(getContainer(), 5)
+      await Promise.allSettled(
+        carts.map((cart) => storeApi.post(`/store/carts/${cart.cartId}/complete`, {}, { headers })),
+      )
+      const orders = await countOrdersForCarts(
+        getContainer(),
+        carts.map((cart) => cart.cartId),
+      )
+      const levels = await getInventorySnapshot(getContainer())
+      expect(orders.length).toBeLessThanOrEqual(5)
+      expect(new Set(orders.map((order) => order.order_id)).size).toBe(orders.length)
+      expect(Number(levels[0].reserved_quantity)).toBeLessThanOrEqual(5)
+    }, 300_000)
+
+    it("SALE-T02: retrying a completed cart does not create another order", async () => {
+      const headers = storeHeaders(publishableKey)
+      const { cartId } = await prepareCheckout(
+        storeApi,
+        headers,
+        `sale-retry-${randomUUID()}@example.test`,
+        true,
+      )
+      const { data: first } = await storeApi.post<{
+        type: string
+        order?: { id: string }
+      }>(`/store/carts/${cartId}/complete`, {}, { headers })
+      expect(first.type).toBe("order")
+      const { data: replay } = await storeApi.post<{
+        type: string
+        order?: { id: string }
+      }>(`/store/carts/${cartId}/complete`, {}, { headers })
+      expect(replay.type).toBe("order")
+      expect(replay.order?.id).toBe(first.order?.id)
+      await Promise.allSettled(
+        Array.from({ length: 2 }, () =>
+          storeApi.post(`/store/carts/${cartId}/complete`, {}, { headers }),
+        ),
+      )
+      const orders = await countOrdersForCarts(getContainer(), [cartId])
+      expect(orders).toHaveLength(1)
+    })
+
+    it("SALE-T01: active sale changes cart totals from Medusa", async () => {
+      const headers = storeHeaders(publishableKey)
+      const now = Date.now()
+      const code = `SALE10-${randomUUID().slice(0, 8)}`
+      await createSalePromotion(
+        getContainer(),
+        code,
+        new Date(now - 60_000),
+        new Date(now + 60_000),
+      )
+      const { cartId } = await prepareCheckout(
+        storeApi,
+        headers,
+        `sale-active-${randomUUID()}@example.test`,
+        true,
+      )
+      const { data: before } = await storeApi.get<{
+        cart: { total: number; discount_total: number }
+      }>(`/store/carts/${cartId}`, { headers })
+      const { data: after } = await storeApi.post<{
+        cart: { total: number; discount_total: number }
+      }>(`/store/carts/${cartId}`, { promo_codes: [code] }, { headers })
+      expect(after.cart.discount_total).toBeGreaterThan(0)
+      expect(after.cart.total).toBeLessThan(before.cart.total)
+    })
+
+    it("SALE-T01: expired promotion cannot keep a cart discount", async () => {
+      const headers = storeHeaders(publishableKey)
+      const now = Date.now()
+      const code = `EXPIRED-${randomUUID().slice(0, 8)}`
+      await createSalePromotion(
+        getContainer(),
+        code,
+        new Date(now - 120_000),
+        new Date(now - 60_000),
+      )
+      const { cartId } = await prepareCheckout(
+        storeApi,
+        headers,
+        `sale-expired-${randomUUID()}@example.test`,
+        true,
+      )
+      await Promise.allSettled([
+        storeApi.post(`/store/carts/${cartId}`, { promo_codes: [code] }, { headers }),
+      ])
+      const { data: result } = await storeApi.get<{
+        cart: { discount_total: number }
+      }>(`/store/carts/${cartId}`, { headers })
+      expect(Number(result.cart.discount_total)).toBe(0)
+    })
+
+    it("SALE-T01: two pre-applied carts cannot exceed a strict one-use quota", async () => {
+      const headers = storeHeaders(publishableKey)
+      const now = Date.now()
+      const code = `ONEUSE-${randomUUID().slice(0, 8)}`
+      await createSalePromotion(
+        getContainer(),
+        code,
+        new Date(now - 60_000),
+        new Date(now + 120_000),
+        "usage",
+        1,
+        1,
+      )
+      const carts = await Promise.all(
+        Array.from({ length: 2 }, (_, index) =>
+          prepareCheckout(storeApi, headers, `sale-quota-${index}@example.test`, true, code),
+        ),
+      )
+      for (const cart of carts) {
+        const { data } = await storeApi.get<{
+          cart: { discount_total: number }
+        }>(`/store/carts/${cart.cartId}`, { headers })
+        expect(data.cart.discount_total).toBeGreaterThan(0)
+      }
+      const completed = await Promise.allSettled(
+        carts.map((cart) =>
+          storeApi.post<{
+            type: string
+            order?: { id: string; discount_total: number }
+          }>(`/store/carts/${cart.cartId}/complete`, {}, { headers }),
+        ),
+      )
+      const discountedOrders = completed.filter(
+        (result) =>
+          result.status === "fulfilled" &&
+          result.value.data.type === "order" &&
+          Number(result.value.data.order?.discount_total) > 0,
+      )
+      expect(discountedOrders.length).toBeGreaterThan(0)
+      expect(discountedOrders.length).toBeLessThanOrEqual(1)
+    })
+
+    it("SALE-T01: promotion before starts_at (T0) cannot apply a cart discount", async () => {
+      const headers = storeHeaders(publishableKey)
+      const now = Date.now()
+      const code = `FUTURE-${randomUUID().slice(0, 8)}`
+      await createSalePromotion(
+        getContainer(),
+        code,
+        new Date(now + 60_000),
+        new Date(now + 180_000),
+      )
+      const { cartId } = await prepareCheckout(
+        storeApi,
+        headers,
+        `sale-future-${randomUUID()}@example.test`,
+        true,
+      )
+      await Promise.allSettled([
+        storeApi.post(`/store/carts/${cartId}`, { promo_codes: [code] }, { headers }),
+      ])
+      const { data: result } = await storeApi.get<{
+        cart: { discount_total: number }
+      }>(`/store/carts/${cartId}`, { headers })
+      expect(Number(result.cart.discount_total)).toBe(0)
+    })
+
+    it("SALE-T01: concurrent pre-applied carts cannot exceed a strict spend budget", async () => {
+      const headers = storeHeaders(publishableKey)
+      const now = Date.now()
+      const code = `SPENDCAP-${randomUUID().slice(0, 8)}`
+      // 10% of 279,000 = 27,900 VND per order; spend budget 30,000 allows at most 1 order
+      await createSalePromotion(
+        getContainer(),
+        code,
+        new Date(now - 60_000),
+        new Date(now + 120_000),
+        "spend",
+        30_000,
+        10,
+      )
+      const carts = await Promise.all(
+        Array.from({ length: 2 }, (_, index) =>
+          prepareCheckout(storeApi, headers, `sale-spend-${index}@example.test`, true, code),
+        ),
+      )
+      const completed = await Promise.allSettled(
+        carts.map((cart) =>
+          storeApi.post<{
+            type: string
+            order?: { id: string; discount_total: number }
+          }>(`/store/carts/${cart.cartId}/complete`, {}, { headers }),
+        ),
+      )
+      const discountedOrders = completed.filter(
+        (result) =>
+          result.status === "fulfilled" &&
+          result.value.data.type === "order" &&
+          Number(result.value.data.order?.discount_total) > 0,
+      )
+      expect(discountedOrders.length).toBeGreaterThan(0)
+      expect(discountedOrders.length).toBeLessThanOrEqual(1)
+    })
+
+    it("SALE-T02: mutating a completed cart is rejected and keeps exactly one order", async () => {
+      const headers = storeHeaders(publishableKey)
+      const { cartId, variantId } = await prepareCheckout(
+        storeApi,
+        headers,
+        `sale-mutate-completed-${randomUUID()}@example.test`,
+        true,
+      )
+      const { data: first } = await storeApi.post<{
+        type: string
+        order?: { id: string }
+      }>(`/store/carts/${cartId}/complete`, {}, { headers })
+      expect(first.type).toBe("order")
+
+      const mutateRes = await storeApi
+        .post(
+          `/store/carts/${cartId}/line-items`,
+          { variant_id: variantId, quantity: 1 },
+          { headers },
+        )
+        .catch((err) => err.response)
+      expect(mutateRes.status).toBeGreaterThanOrEqual(400)
+
+      const orders = await countOrdersForCarts(getContainer(), [cartId])
+      expect(orders).toHaveLength(1)
     })
   },
 })

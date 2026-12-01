@@ -1,4 +1,5 @@
 import { retrieveOrder } from "@lib/data/orders"
+import ClearPendingCheckout from "@modules/checkout/components/clear-pending-checkout"
 import OrderCompletedTemplate from "@modules/order/templates/order-completed-template"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -19,5 +20,10 @@ export default async function OrderConfirmedPage(props: Props) {
     return notFound()
   }
 
-  return <OrderCompletedTemplate order={order} />
+  return (
+    <>
+      <ClearPendingCheckout />
+      <OrderCompletedTemplate order={order} />
+    </>
+  )
 }
