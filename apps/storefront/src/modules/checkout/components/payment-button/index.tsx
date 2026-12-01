@@ -5,7 +5,7 @@ import { CHECKOUT_PENDING_CART_KEY } from "@lib/util/checkout-pending"
 import { isSupportedCheckoutPaymentProvider } from "@lib/util/checkout-payment"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import ErrorMessage from "../error-message"
 
 export default function PaymentButton({
@@ -16,6 +16,7 @@ export default function PaymentButton({
   "data-testid": string
 }) {
   const [submitting, setSubmitting] = useState(false)
+  const submittingRef = useRef(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   useEffect(() => {
@@ -34,7 +35,8 @@ export default function PaymentButton({
   )
 
   const handlePayment = async () => {
-    if (!ready || submitting) return
+    if (!ready || submittingRef.current) return
+    submittingRef.current = true
     setSubmitting(true)
     setErrorMessage(null)
     try {
@@ -56,6 +58,7 @@ export default function PaymentButton({
       setPending(true)
       setErrorMessage("Không thể hoàn tất thao tác. Kết quả đơn hàng chưa rõ.")
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }

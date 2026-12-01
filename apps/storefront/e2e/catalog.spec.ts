@@ -2,6 +2,19 @@ import { test, expect } from "@playwright/test"
 import { DEFAULT_PRODUCT_HANDLE, DEFAULT_PRODUCT_TITLE } from "./test-helpers"
 
 test.describe("E2E-01: Catalog and Product Detail Page", () => {
+  test("finds Vietnamese category names with or without accents and explains empty results", async ({
+    page,
+  }) => {
+    for (const query of ["áo thun", "ao thun"]) {
+      await page.goto(`/vn/store?q=${encodeURIComponent(query)}`)
+      await expect(page.getByTestId("products-list").locator("li").first()).toBeVisible()
+    }
+
+    await page.goto("/vn/store?q=xyzabc")
+    await expect(page.getByText("Không tìm thấy sản phẩm phù hợp với từ khóa")).toBeVisible()
+    await expect(page.getByRole("link", { name: "Xem tất cả sản phẩm" })).toBeVisible()
+  })
+
   test("displays catalog products and allows viewing and selecting product variants", async ({
     page,
   }) => {
@@ -54,5 +67,27 @@ test.describe("E2E-01: Catalog and Product Detail Page", () => {
     await expect(page).toHaveURL(/v_id=variant_/)
     expect(navigations).toEqual([])
     await expect(addProductButton).toContainText("Thêm vào giỏ")
+  })
+
+  test("sorts catalog prices in both directions using backend prices", async ({ page }) => {
+    const visiblePrices = async () => {
+      const labels = await page.getByTestId("products-list").getByTestId("price").allTextContents()
+      expect(labels.length).toBeGreaterThan(1)
+      return labels.map((label) => Number(label.replace(/[^0-9]/g, "")))
+    }
+
+    await page.goto("/vn/store?sortBy=price_asc")
+    await expect(page.getByTestId("products-list").getByTestId("price").first()).toBeVisible()
+    const ascending = await visiblePrices()
+    expect(ascending.every((price, index) => index === 0 || ascending[index - 1] <= price)).toBe(
+      true,
+    )
+
+    await page.getByLabel("Giá: cao đến thấp").click()
+    await expect(page).toHaveURL(/sortBy=price_desc/)
+    const descending = await visiblePrices()
+    expect(descending.every((price, index) => index === 0 || descending[index - 1] >= price)).toBe(
+      true,
+    )
   })
 })

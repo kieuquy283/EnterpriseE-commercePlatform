@@ -3,7 +3,7 @@
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
-import { revalidateTag } from "next/cache"
+import { revalidatePath, revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import {
   getAuthHeaders,
@@ -33,10 +33,6 @@ export async function retrieveCart(cartId?: string, fields?: string) {
     ...(await getAuthHeaders()),
   }
 
-  const next = {
-    ...(await getCacheOptions("carts")),
-  }
-
   return await sdk.client
     .fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, {
       method: "GET",
@@ -44,8 +40,9 @@ export async function retrieveCart(cartId?: string, fields?: string) {
         fields,
       },
       headers,
-      next,
-      cache: "force-cache",
+      // Cart state is private and changes during checkout. Read the authority on
+      // every request so guest mutations cannot reuse a stale empty-cart entry.
+      cache: "no-store",
     })
     .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
     .catch(() => null)
@@ -147,6 +144,8 @@ export async function addToCart({
 
       const fulfillmentCacheTag = await getCacheTag("fulfillment")
       revalidateTag(fulfillmentCacheTag)
+      // The header lives in a shared layout, outside the product page subtree.
+      revalidatePath(`/${countryCode}`, "layout")
     })
     .catch(medusaError)
 }
@@ -287,6 +286,16 @@ export async function setAddresses(_currentState: unknown, formData: FormData) {
     }
 
     const field = (name: string) => String(formData.get(name) || "")
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field("email")) ||
+      !field("shipping_address.first_name").trim() ||
+      !field("shipping_address.last_name").trim() ||
+      !field("shipping_address.address_1").trim() ||
+      !field("shipping_address.city").trim() ||
+      !/^0\d{9}$/.test(field("shipping_address.phone"))
+    ) {
+      return "Vui lòng nhập đầy đủ email, tên, địa chỉ và số điện thoại hợp lệ."
+    }
     const data: HttpTypes.StoreUpdateCart = {
       shipping_address: {
         first_name: field("shipping_address.first_name"),
