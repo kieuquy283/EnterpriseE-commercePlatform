@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { generateTestEmail } from "./test-helpers"
+import { DEFAULT_PRODUCT_HANDLE, generateTestEmail } from "./test-helpers"
 import {
   addProductToCart,
   fillAddress,
@@ -11,7 +11,7 @@ import {
 test("SALE-T03: double submit during an uncertain checkout does not show success", async ({
   page,
 }) => {
-  await addProductToCart(page, "sale-test-shirt-03")
+  await addProductToCart(page, DEFAULT_PRODUCT_HANDLE)
   await goToCheckout(page)
   await fillAddress(page, generateTestEmail("sale-double-submit"))
   await selectDelivery(page)
@@ -47,7 +47,7 @@ test("SALE-T03: double submit during an uncertain checkout does not show success
 test("SALE-T02/T03: retry after a lost committed response recovers the same order", async ({
   page,
 }) => {
-  await addProductToCart(page, "sale-test-shirt-03")
+  await addProductToCart(page, DEFAULT_PRODUCT_HANDLE)
   await goToCheckout(page)
   await fillAddress(page, generateTestEmail("sale-lost-response"))
   await selectDelivery(page)
@@ -99,7 +99,7 @@ test("SALE-T03: member checkout handles busy/rejected error without false succes
     timeout: 20_000,
   })
 
-  await addProductToCart(page, "sale-test-shirt-03")
+  await addProductToCart(page, DEFAULT_PRODUCT_HANDLE)
   await goToCheckout(page)
   await fillAddress(page, email)
   await selectDelivery(page)

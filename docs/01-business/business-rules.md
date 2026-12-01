@@ -63,4 +63,4 @@ Phụ lục này mở rộng phạm vi thử nghiệm của `RULE-PRICE-001`, `R
 
 Khi giá, ưu đãi hoặc tồn đổi trong checkout, khách cần thấy kết quả có nghĩa và đường tiếp tục; không xác nhận đơn/tiền bằng dữ liệu cache. Quyết định accepted/rejected/pending vẫn theo đặc tả hiện hành. Trước khi công bố sale, cập nhật các mục OPEN ở đây bằng quyết định có nguồn và ngày; không sửa kết quả test cũ thành bằng chứng mới.
 
-[Kịch bản nghiên cứu v0.2](../Quy_task/SALE_SPIKE_RESEARCH_SCENARIO_v0.2.md) cố định giá, quota, tồn và thời gian **chỉ cho test** để P1 có oracle chạy được. Nó không giải quyết các mục OPEN-SALE cho chiến dịch thật.
+Kịch bản nghiên cứu v0.2 (tài liệu local trong `Quy_task`) cố định giá, quota, tồn và thời gian **chỉ cho test** để P1 có oracle chạy được. Nó không giải quyết các mục OPEN-SALE cho chiến dịch thật.

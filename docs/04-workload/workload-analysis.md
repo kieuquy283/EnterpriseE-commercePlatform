@@ -78,7 +78,7 @@ Không suy số máy từ RPS: P4 trang 9 liệt kê CPU, RAM, I/O, mạng, truy
 
 ## 7. Profile sale đột biến — đầu vào P0 ngày 30/11/2026
 
-Quý tự thực hiện kế hoạch [SALE-PLAN](../Quy_task/KE_HOACH_SALE_TRAFFIC_SPIKE.md). `BUSINESS-OBSERVED = none` cho traffic sale. Không có analytics được cấp, nên không suy số khách thật từ RPS thử hoặc số đơn lịch sử. Bảng này là manifest đầu vào **trước khi viết/diễn giải test**, không phải forecast đã xác nhận.
+Quý tự thực hiện kế hoạch SALE-PLAN (tài liệu local trong Quy_task). `BUSINESS-OBSERVED = none` cho traffic sale. Không có analytics được cấp, nên không suy số khách thật từ RPS thử hoặc số đơn lịch sử. Bảng này là manifest đầu vào **trước khi viết/diễn giải test**, không phải forecast đã xác nhận.
 
 | Trường cần ghi | Giá trị hiện tại | Cách thu/giới hạn |
 | --- | --- | --- |
@@ -92,10 +92,10 @@ Chạy đúng thứ tự: smoke → baseline đọc/ghi riêng → mix sale gi�
 
 ### 7.1 Profile nghiên cứu và dự báo v0.1
 
-[Manifest test](../Quy_task/SALE_SPIKE_TEST_MANIFEST_v0.1.md) dùng mix GET catalog/PDP/search 60/25/15 **ASSUMPTION**, 30 GET/s × 10 phút làm baseline; ramp 30→150 GET/s trong 1 phút, giữ 150 trong 5 phút rồi hồi 30 trong 5 phút. Ở profile này không gộp cart/checkout/media vào 150 GET/s. Checkout nền 3 intent/s × 5 phút là test riêng và có tạo đơn trên DB cô lập. [Dự báo v0.1](../Quy_task/SALE_SPIKE_QUALITY_FORECAST_v0.1.md) chỉ cho dải in-flight minh họa từ mean giả định; p95/p99, lỗi, tài nguyên và chi phí vẫn chưa đo. Profile này không thay cho dự báo sale thật khi OPEN-SALE-004 còn mở.
+Manifest test (tài liệu local trong Quy_task) dùng mix GET catalog/PDP/search 60/25/15 **ASSUMPTION**, 30 GET/s × 10 phút làm baseline; ramp 30→150 GET/s trong 1 phút, giữ 150 trong 5 phút rồi hồi 30 trong 5 phút. Ở profile này không gộp cart/checkout/media vào 150 GET/s. Checkout nền 3 intent/s × 5 phút là test riêng và có tạo đơn trên DB cô lập. Dự báo v0.1 (tài liệu local trong Quy_task) chỉ cho dải in-flight minh họa từ mean giả định; p95/p99, lỗi, tài nguyên và chi phí vẫn chưa đo. Profile này không thay cho dự báo sale thật khi OPEN-SALE-004 còn mở.
 
-[Kịch bản nghiên cứu v0.2](../Quy_task/SALE_SPIKE_RESEARCH_SCENARIO_v0.2.md) cố định fixture 30 sản phẩm, mix GET, SKU nóng, trần request và điều kiện dừng sớm cho vòng P1/P2 kế tiếp. Các con số đó là `ASSUMPTION / TEST-TARGET`; `BUSINESS-OBSERVED` vẫn chưa có.
+Kịch bản nghiên cứu v0.2 (tài liệu local trong Quy_task) cố định fixture 30 sản phẩm, mix GET, SKU nóng, trần request và điều kiện dừng sớm cho vòng P1/P2 kế tiếp. Các con số đó là `ASSUMPTION / TEST-TARGET`; `BUSINESS-OBSERVED` vẫn chưa có.
 
 ### 7.2 MEASURED preflight v0.2 trên stack local cô lập
 
-[Run đủ cửa sổ và đối soát](../Quy_task/SALE_SPIKE_PREFLIGHT_RUN_v0.2_2026-11-30.md) ghi 30 GET/s × 600 s với 16.588 hoàn tất, 1.412 dropped, p95 API 7.514 ms; checkout 3 intent/s × 300 s với 388 vòng hoàn tất, 462 dropped, p95 complete 10.787 ms. Có 401 order bền sau run (gồm 1 smoke trước đó), 401 cart riêng và 401 tồn reserved; 12 order không được client k6 ghi nhận hoàn tất. Đây là bằng chứng **FAIL** của profile `TEST-TARGET` trên stack local, không là `BUSINESS-OBSERVED` hay dự báo sale thật. [NFR nghiên cứu v0.2](../Quy_task/SALE_SPIKE_QUALITY_FORECAST_v0.2.md) giữ ngưỡng đã viết trước; x5 không chạy vì baseline FAIL. Cache lạnh/nóng, media, worker và RDS/ALB thực còn chưa đo.
+Run đủ cửa sổ và đối soát (tài liệu local trong Quy_task) ghi 30 GET/s × 600 s với 16.588 hoàn tất, 1.412 dropped, p95 API 7.514 ms; checkout 3 intent/s × 300 s với 388 vòng hoàn tất, 462 dropped, p95 complete 10.787 ms. Có 401 order bền sau run (gồm 1 smoke trước đó), 401 cart riêng và 401 tồn reserved; 12 order không được client k6 ghi nhận hoàn tất. Đây là bằng chứng **FAIL** của profile `TEST-TARGET` trên stack local, không là `BUSINESS-OBSERVED` hay dự báo sale thật. NFR nghiên cứu v0.2 (tài liệu local trong Quy_task) giữ ngưỡng đã viết trước; x5 không chạy vì baseline FAIL. Cache lạnh/nóng, media, worker và RDS/ALB thực còn chưa đo.

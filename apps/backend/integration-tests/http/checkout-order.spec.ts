@@ -357,7 +357,7 @@ function expectOrderReservation(readback: CheckoutReadback, checkout: Checkout, 
 }
 
 async function setTestStock(container: MedusaContainer, quantity: number) {
-  const levels = await getInventorySnapshot(container)
+  const { levels } = await getInventorySnapshot(container)
   expect(levels).toHaveLength(1)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: items } = await query.graph({
@@ -977,7 +977,7 @@ medusaIntegrationTestRunner({
         getContainer(),
         carts.map((cart) => cart.cartId),
       )
-      const levels = await getInventorySnapshot(getContainer())
+      const { levels } = await getInventorySnapshot(getContainer())
       expect(orders.length).toBeLessThanOrEqual(1)
       expect(new Set(orders.map((order) => order.order_id)).size).toBe(orders.length)
       expect(Number(levels[0].reserved_quantity)).toBeLessThanOrEqual(1)
@@ -998,7 +998,7 @@ medusaIntegrationTestRunner({
         getContainer(),
         carts.map((cart) => cart.cartId),
       )
-      const levels = await getInventorySnapshot(getContainer())
+      const { levels } = await getInventorySnapshot(getContainer())
       expect(orders.length).toBeLessThanOrEqual(5)
       expect(new Set(orders.map((order) => order.order_id)).size).toBe(orders.length)
       expect(Number(levels[0].reserved_quantity)).toBeLessThanOrEqual(5)

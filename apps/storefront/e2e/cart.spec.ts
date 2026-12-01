@@ -3,9 +3,7 @@ import { DEFAULT_PRODUCT_HANDLE, DEFAULT_PRODUCT_TITLE } from "./test-helpers"
 import { addCurrentProductToCart } from "./checkout-flow"
 
 test.describe("Cart Operations (E2E-02 & E2E-10)", () => {
-  test("E2E-10: Displays empty cart state and returns 404 for checkout without cart", async ({
-    page,
-  }) => {
+  test("E2E-10: Displays empty cart state and checkout recovery without cart", async ({ page }) => {
     await page.goto("/vn/cart")
     await expect(page.locator('[data-testid="empty-cart-message"]')).toBeVisible({
       timeout: 15_000,
@@ -13,7 +11,8 @@ test.describe("Cart Operations (E2E-02 & E2E-10)", () => {
     await expect(page.locator('[data-testid="product-row"]')).toHaveCount(0)
 
     const response = await page.goto("/vn/checkout")
-    expect(response?.status()).toBe(404)
+    expect(response?.status()).toBe(200)
+    await expect(page.getByText("Không có giỏ hàng đang chờ kiểm tra.")).toBeVisible()
   })
 
   test("E2E-02: Adds product to cart, updates quantity, and removes item", async ({ page }) => {

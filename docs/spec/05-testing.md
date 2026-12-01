@@ -102,7 +102,7 @@ Nếu có nhãn tương tác giữ riêng, báo Recall@6/NDCG@6 và độ phủ 
 
 ## 8. Giao thức test-first cho sale đột biến (SALE-T01..T06)
 
-Quý là người thực hiện duy nhất. [Kế hoạch sale](../Quy_task/KE_HOACH_SALE_TRAFFIC_SPIKE.md) bắt buộc cập nhật đặc tả/fixture, viết test và khóa ngưỡng dự báo/NFR **trước** thay đổi hành vi hoặc capacity. Test đầu tiên dùng môi trường cô lập với hàng tổng hợp; không tạo đơn thử trên DB dùng chung.
+Quý là người thực hiện duy nhất. Kế hoạch sale (tài liệu local trong Quy_task) bắt buộc cập nhật đặc tả/fixture, viết test và khóa ngưỡng dự báo/NFR **trước** thay đổi hành vi hoặc capacity. Test đầu tiên dùng môi trường cô lập với hàng tổng hợp; không tạo đơn thử trên DB dùng chung.
 
 | Nhóm | Test cần có trước P3 | Oracle và trạng thái hiện tại |
 | --- | --- | --- |
@@ -115,4 +115,4 @@ Quý là người thực hiện duy nhất. [Kế hoạch sale](../Quy_task/KE_H
 
 Mỗi run phải gắn test SHA, fixture hash, image digest, cấu hình tài nguyên, vùng, cửa sổ, tool version, lệnh, số mẫu và output thô. Phân loại từ chối nghiệp vụ (hết hàng/hết ưu đãi) riêng khỏi 429/5xx/timeout. Test thiếu input quyết định được giữ `BLOCKED`, không skip rồi tính PASS. Bộ test khóa chỉ sửa bằng amendment có lý do và chạy đối chiếu bản cũ/bản mới khi còn hợp lệ.
 
-**Cập nhật 30/11/2026, v0.2:** [manifest ca/hash](../Quy_task/SALE_SPIKE_TEST_MANIFEST_v0.2.md) và [bằng chứng run](../Quy_task/SALE_SPIKE_PREFLIGHT_RUN_v0.2_2026-11-30.md) thay trạng thái `NOT RUN` ở bảng trên cho đúng phần đã chạy: T01 3/3 HTTP, T02 3/3 HTTP, T03 guest 1/1 browser PASS; T04 baseline GET/checkout và T06 search throttle FAIL. T05, các ca T01–T03 còn lại, peak/recovery và cảnh báo/rollback chưa chạy. Bảng trên giữ nguyên như kế hoạch test trước run; bản v0.2 ghi kết quả mà không sửa oracle cũ. 12 order đã commit ngoài vòng client hoàn tất là ca cần đối soát, không được tính là checkout success quan sát được.
+**Cập nhật 30/11/2026, v0.2:** manifest ca/hash (tài liệu local trong Quy_task) và bằng chứng run (tài liệu local trong Quy_task) thay trạng thái `NOT RUN` ở bảng trên cho đúng phần đã chạy: T01 3/3 HTTP, T02 3/3 HTTP, T03 guest 1/1 browser PASS; T04 baseline GET/checkout và T06 search throttle FAIL. T05, các ca T01–T03 còn lại, peak/recovery và cảnh báo/rollback chưa chạy. Bảng trên giữ nguyên như kế hoạch test trước run; bản v0.2 ghi kết quả mà không sửa oracle cũ. 12 order đã commit ngoài vòng client hoàn tất là ca cần đối soát, không được tính là checkout success quan sát được.
